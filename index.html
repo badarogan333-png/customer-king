@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고객관리 끝판왕</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;background:#e8f0e9;color:#24352b;margin:0;padding:16px}
+.card{background:#f4f8f4;border:1px solid #c9d8cc;border-radius:16px;padding:16px;margin:12px 0}
+.big{font-size:22px;font-weight:800}
+button{background:#7fa88f;color:white;border:0;border-radius:10px;padding:12px 16px;font-size:16px}
+input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d8cc;border-radius:10px;margin:6px 0;font-size:16px}
+.star{font-size:24px;cursor:pointer;color:#d8a928}
+</style>
+</head>
+<body>
+<div class="big">고객관리 끝판왕</div>
+<p>오늘 전화할 사람을 고르는 도구입니다.</p>
+<div class="card">
+<b>오늘 다시 전화할 고객</b>
+<p>미팅 예약 먼저, 별 많은 순으로 보입니다.</p>
+<div id="list"></div>
+</div>
+<div class="card">
+<b>고객 추가</b>
+<input id="name" placeholder="이름">
+<input id="phone" placeholder="전화번호">
+<select id="stage"><option>상담 중</option><option>미팅 예약</option><option>미팅 완료</option><option>계약 검토</option><option>계약 완료</option></select>
+<div>별점 <span id="stars"></span></div>
+<textarea id="memo" placeholder="상담 내용 요약"></textarea>
+<button onclick="save()">저장</button>
+</div>
+<script>
+let rating=0;
+let customers=JSON.parse(localStorage.getItem('customers')||'[]');
+if(!customers.length){customers=[{name:'김민수',phone:'010-0000-0000',stage:'미팅 예약',rating:5,memo:'토요일 오후 미팅 예정'}];}
+function drawStars(){
+  stars.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const s=document.createElement('span');
+    s.className='star';
+    s.textContent=i<=rating?'★':'☆';
+    s.onclick=()=>{rating=i;drawStars();};
+    stars.appendChild(s);
+  }
+}
+function draw(){
+  const order={'미팅 예약':0,'상담 중':1,'미팅 완료':2,'계약 검토':3,'계약 완료':4};
+  customers.sort((a,b)=>(order[a.stage]-order[b.stage])||(b.rating-a.rating));
+  list.innerHTML=customers.map(c=>`<div class="card"><b>${c.name}</b> ${'★'.repeat(c.rating)}${'☆'.repeat(5-c.rating)}<br>${c.phone}<br>${c.stage}<br>${c.memo}</div>`).join('');
+  localStorage.setItem('customers',JSON.stringify(customers));
+}
+function save(){
+  customers.push({name:name.value||'이름 없음',phone:phone.value,stage:stage.value,rating:rating,memo:memo.value});
+  name.value='';phone.value='';memo.value='';rating=0;drawStars();draw();
+}
+drawStars();draw();
+</script>
+</body>
+</html>
