@@ -7,55 +7,74 @@
 <style>
 body{font-family:system-ui,-apple-system,sans-serif;background:#e8f0e9;color:#24352b;margin:0;padding:16px}
 .card{background:#f4f8f4;border:1px solid #c9d8cc;border-radius:16px;padding:16px;margin:12px 0}
-.big{font-size:22px;font-weight:800}
-button{background:#7fa88f;color:white;border:0;border-radius:10px;padding:12px 16px;font-size:16px}
+.big{font-size:24px;font-weight:800}
+button{background:#7fa88f;color:white;border:0;border-radius:10px;padding:12px 16px;font-size:16px;margin:4px}
 input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d8cc;border-radius:10px;margin:6px 0;font-size:16px}
-.star{font-size:24px;cursor:pointer;color:#d8a928}
+.star{font-size:28px;cursor:pointer;color:#d8a928}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.small{color:#5a6d61}
 </style>
 </head>
 <body>
 <div class="big">고객관리 끝판왕</div>
 <p>오늘 전화할 사람을 고르는 도구입니다.</p>
-<div class="card">
+<p class="small">고객 정보는 사용자만 볼 수 있고, 사용자 브라우저에만 저장됩니다.</p>
+
+<div class="nav">
+<button onclick="show('today')">오늘</button>
+<button onclick="show('all')">전체 고객</button>
+<button onclick="show('contract')">계약자</button>
+<button onclick="show('add')">고객 추가</button>
+<button onclick="show('import')">디비 가져오기</button>
+</div>
+
+<div id="today" class="card">
 <b>오늘 다시 전화할 고객</b>
 <p>미팅 예약 먼저, 별 많은 순으로 보입니다.</p>
-<div id="list"></div>
+<div id="todayList"></div>
 </div>
-<div class="card">
+
+<div id="all" class="card" style="display:none">
+<b>전체 고객</b>
+<input id="search" placeholder="이름 검색" oninput="draw()">
+<div id="allList"></div>
+<button onclick="downloadExcel(customers,'전체_고객명단')">전체 고객 엑셀 받기</button>
+<button onclick="downloadExcel([...customers].sort((a,b)=>b.rating-a.rating),'별점순_고객명단')">별점순 엑셀 받기</button>
+</div>
+
+<div id="contract" class="card" style="display:none">
+<b>계약자</b>
+<div id="contractList"></div>
+<button onclick="downloadExcel(customers.filter(c=>c.stage==='계약 완료'),'계약자명단')">계약자 엑셀 받기</button>
+</div>
+
+<div id="add" class="card" style="display:none">
 <b>고객 추가</b>
 <input id="name" placeholder="이름">
 <input id="phone" placeholder="전화번호">
-<select id="stage"><option>상담 중</option><option>미팅 예약</option><option>미팅 완료</option><option>계약 검토</option><option>계약 완료</option></select>
+<input id="site" placeholder="현장 또는 구분">
+<select id="stage">
+<option>상담 중</option>
+<option>미팅 예약</option>
+<option>미팅 완료</option>
+<option>계약 검토</option>
+<option>계약 완료</option>
+</select>
 <div>별점 <span id="stars"></span></div>
 <textarea id="memo" placeholder="상담 내용 요약"></textarea>
+<input id="nextDate" type="date">
 <button onclick="save()">저장</button>
 </div>
-<script>
-let rating=0;
-let customers=JSON.parse(localStorage.getItem('customers')||'[]');
-if(!customers.length){customers=[{name:'김민수',phone:'010-0000-0000',stage:'미팅 예약',rating:5,memo:'토요일 오후 미팅 예정'}];}
-function drawStars(){
-  stars.innerHTML='';
-  for(let i=1;i<=5;i++){
-    const s=document.createElement('span');
-    s.className='star';
-    s.textContent=i<=rating?'★':'☆';
-    s.onclick=()=>{rating=i;drawStars();};
-    stars.appendChild(s);
-  }
-}
-function draw(){
-  const order={'미팅 예약':0,'상담 중':1,'미팅 완료':2,'계약 검토':3,'계약 완료':4};
-  customers.sort((a,b)=>(order[a.stage]-order[b.stage])||(b.rating-a.rating));
-  list.innerHTML=customers.map(c=>`<div class="card"><b>${c.name}</b> ${'★'.repeat(c.rating)}${'☆'.repeat(5-c.rating)}<br>${c.phone}<br>${c.stage}<br>${c.memo}</div>`).join('');
-  localStorage.setItem('customers',JSON.stringify(customers));
-}
-function save(){
-  customers.push({name:name.value||'이름 없음',phone:phone.value,stage:stage.value,rating:rating,memo:memo.value});
-  name.value='';phone.value='';memo.value='';rating=0;drawStars();draw();
-}
-drawStars();draw();
-</script>
+
+<div id="import" class="card" style="display:none">
+<b>디비 가져오기</b>
+<p>엑셀에서 복사한 내용을 붙여넣으세요.</p>
+<p>한 줄에 한 명씩 적으세요.</p>
+<p>이름, 전화번호, 현장 순서입니다.</p>
+<textarea id="bulk" placeholder="김민수, 010-0000-0000, 송도 A현장"></textarea>
+<button onclick="importBulk()">가져오기</button>
+<p>사진 디비는 아직 준비 중입니다.</p>
+</div>
 
 <div class="card">
 <b>피드백 남기기</b>
@@ -63,6 +82,87 @@ drawStars();draw();
 <button onclick="sendFeedback()">피드백 보내기</button>
 <p id="feedbackMsg"></p>
 </div>
+
+<script>
+let rating=0;
+let customers=JSON.parse(localStorage.getItem('customers')||'[]');
+if(!customers.length){
+customers=[{name:'김민수',phone:'010-0000-0000',site:'송도 A현장',stage:'미팅 예약',rating:5,memo:'토요일 오후 미팅 예정',nextDate:'',noshow:0}];
+}
+function show(id){
+['today','all','contract','add','import'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
+draw();
+}
+function drawStars(){
+stars.innerHTML='';
+for(let i=1;i<=5;i++){
+const s=document.createElement('span');
+s.className='star';
+s.textContent=i<=rating?'★':'☆';
+s.onclick=()=>{rating=i;drawStars();};
+stars.appendChild(s);
+}
+}
+function card(c,i){
+return `<div class="card">
+<b>${c.name}</b> ${'★'.repeat(c.rating||0)}${'☆'.repeat(5-(c.rating||0))}<br>
+${c.phone||''}<br>
+${c.site||''}<br>
+${c.stage||''}<br>
+${c.memo||''}<br>
+${c.nextDate?'다음 연락: '+c.nextDate+'<br>':''}
+${c.noshow?'노쇼: '+c.noshow+'회<br>':''}
+<button onclick="copyText('${c.name}님, 안녕하세요. 약속 확인차 연락드립니다.')">문자 복사</button>
+<button onclick="noshow(${i})">노쇼 +1</button>
+<button onclick="removeCustomer(${i})">삭제</button>
+</div>`;
+}
+function draw(){
+const order={'미팅 예약':0,'상담 중':1,'미팅 완료':2,'계약 검토':3,'계약 완료':4};
+const sorted=[...customers].sort((a,b)=>((order[a.stage]??9)-(order[b.stage]??9))||((b.rating||0)-(a.rating||0)));
+todayList.innerHTML=sorted.slice(0,10).map(c=>card(c,customers.indexOf(c))).join('')||'고객이 없습니다.';
+const q=(document.getElementById('search')?.value||'').trim();
+allList.innerHTML=customers.filter(c=>!q||c.name.includes(q)).map(c=>card(c,customers.indexOf(c))).join('')||'고객이 없습니다.';
+contractList.innerHTML=customers.filter(c=>c.stage==='계약 완료').map(c=>card(c,customers.indexOf(c))).join('')||'계약자가 없습니다.';
+localStorage.setItem('customers',JSON.stringify(customers));
+}
+function save(){
+const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+customers.push({
+name:name.value||'이름 없음',
+phone:phone.value,
+site:site.value,
+stage:stage.value,
+rating:rating,
+memo:memo.value,
+nextDate:nextDate.value||(rating>=4?tomorrow:''),
+noshow:0
+});
+name.value='';phone.value='';site.value='';memo.value='';nextDate.value='';rating=0;
+drawStars();draw();show('today');
+}
+function importBulk(){
+bulk.value.split('\n').forEach(line=>{
+const p=line.split(',').map(x=>x.trim());
+if(p[0])customers.push({name:p[0],phone:p[1]||'',site:p[2]||'',stage:'상담 중',rating:0,memo:'',nextDate:'',noshow:0});
+});
+bulk.value='';draw();show('all');
+}
+function copyText(t){navigator.clipboard.writeText(t);alert('복사했습니다.');}
+function noshow(i){customers[i].noshow=(customers[i].noshow||0)+1;draw();}
+function removeCustomer(i){customers.splice(i,1);draw();}
+function downloadExcel(list,filename){
+const rows=[['이름','전화번호','현장','단계','별점','상담요약','다음연락'],...list.map(c=>[c.name,c.phone,c.site,c.stage,c.rating,c.memo,c.nextDate])];
+const csv=rows.map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');
+const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download=filename+'.csv';
+a.click();
+}
+drawStars();draw();
+</script>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
@@ -70,13 +170,12 @@ const firebaseConfig={apiKey:"AIzaSyDgrIi9q7xEc8wgLVCi3iYKd5_r0Lm2mrM",authDomai
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 window.sendFeedback=async()=>{
-  const text=document.getElementById('feedbackText').value.trim();
-  if(!text){document.getElementById('feedbackMsg').textContent='내용을 적어주세요.';return;}
-  await addDoc(collection(db,'feedback'),{text:text,createdAt:serverTimestamp()});
-  document.getElementById('feedbackText').value='';
-  document.getElementById('feedbackMsg').textContent='보냈습니다. 감사합니다.';
+const text=document.getElementById('feedbackText').value.trim();
+if(!text){document.getElementById('feedbackMsg').textContent='내용을 적어주세요.';return;}
+await addDoc(collection(db,'feedback'),{text:text,createdAt:serverTimestamp()});
+document.getElementById('feedbackText').value='';
+document.getElementById('feedbackMsg').textContent='보냈습니다. 감사합니다.';
 };
 </script>
 </body>
 </html>
-<!-- feedback -->
