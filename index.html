@@ -5,167 +5,261 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>고객관리 끝판왕</title>
 <style>
-body{font-family:system-ui,-apple-system,sans-serif;background:#e8f0e9;color:#24352b;margin:0;padding:16px}
-.card{background:#f4f8f4;border:1px solid #c9d8cc;border-radius:16px;padding:16px;margin:12px 0}
-.big{font-size:24px;font-weight:800}
-button{background:#7fa88f;color:white;border:0;border-radius:10px;padding:12px 16px;font-size:16px;margin:4px}
-input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d8cc;border-radius:10px;margin:6px 0;font-size:16px}
-.star{font-size:28px;cursor:pointer;color:#d8a928}
-.nav{display:flex;gap:6px;flex-wrap:wrap}
-.small{color:#5a6d61}
+:root{--bg:#e9f0ea;--card:#f6f9f6;--line:#c9d8cc;--ink:#24352b;--sub:#5a6d61;--btn:#6f9a80;--btn2:#dfe9e1;--red:#c0392b;--gold:#d8a928}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:16px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto}.big{font-size:26px;font-weight:800}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.warn{color:var(--red);font-weight:800;line-height:1.7;margin:10px 0}
+button{background:var(--btn);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;margin:4px 4px 4px 0;cursor:pointer}
+button.sub{background:var(--btn2);color:var(--ink)}button.danger{background:#e8d5d2;color:#8c2f24}button.on{background:#466b55}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px;font-size:16px;background:#fff;color:var(--ink)}
+label{font-weight:700;font-size:14px}.nav{display:flex;gap:6px;flex-wrap:wrap}.small{color:var(--sub);font-size:14px}
+.star{font-size:28px;cursor:pointer;color:var(--gold);letter-spacing:2px}.name{font-size:19px;font-weight:800}
+.badge{display:inline-block;background:var(--btn2);border-radius:999px;padding:2px 10px;font-size:13px;margin:2px 0}
+a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 </style>
 </head>
-<body>
+<body><div class="wrap">
 <div class="big">고객관리 끝판왕</div>
 <p>오늘 전화할 사람을 고르는 도구입니다.</p>
-<div style="color:#c0392b;font-weight:800;line-height:1.7">
+<div class="warn">
 고객 정보는 이 브라우저에만 저장됩니다.<br>
 브라우저를 바꾸면 이전 정보가 보이지 않습니다.<br>
 중요한 명단은 엑셀로 내려받아 보관하세요.<br>
 2026년 12월 31일까지 무료입니다.
 </div>
 
-<div class="nav">
-<button onclick="show('today')">오늘</button>
-<button onclick="show('all')">전체 고객</button>
-<button onclick="show('contract')">계약자</button>
-<button onclick="show('add')">고객 추가</button>
-<button onclick="show('import')">디비 가져오기</button>
+<div class="nav" id="nav">
+<button data-tab="today" onclick="show('today')">오늘</button>
+<button data-tab="all" onclick="show('all')">전체 고객</button>
+<button data-tab="contract" onclick="show('contract')">계약자</button>
+<button data-tab="add" onclick="show('add')">고객 추가</button>
+<button data-tab="import" onclick="show('import')">디비 가져오기</button>
 </div>
 
-<div id="today" class="card">
+<section id="today" class="card">
 <b>오늘 다시 전화할 고객</b>
-<p>미팅 예약 먼저, 별 많은 순으로 보입니다.</p>
+<p class="small">미팅 예약 먼저, 그다음 별 많은 순으로 보입니다.</p>
 <div id="todayList"></div>
-</div>
+</section>
 
-<div id="all" class="card" style="display:none">
+<section id="all" class="card" style="display:none">
 <b>전체 고객</b>
-<input id="search" placeholder="이름 검색" oninput="draw()">
+<input id="search" placeholder="이름·전화번호·현장 검색" oninput="draw()">
 <div id="allList"></div>
 <button onclick="downloadExcel(customers,'전체_고객명단')">전체 고객 엑셀 받기</button>
-<button onclick="downloadExcel([...customers].sort((a,b)=>b.rating-a.rating),'별점순_고객명단')">별점순 엑셀 받기</button>
-</div>
+<button onclick="downloadExcel([...customers].sort((a,b)=>(b.rating||0)-(a.rating||0)),'별점순_고객명단')">별점순 엑셀 받기</button>
+<div class="row"><select id="siteFilter"></select>
+<button onclick="downloadExcel(customers.filter(c=>c.site===siteFilter.value),(siteFilter.value||'현장')+'_명단')">현장별 엑셀 받기</button></div>
+</section>
 
-<div id="contract" class="card" style="display:none">
+<section id="contract" class="card" style="display:none">
 <b>계약자</b>
+<p class="small">계약 완료 고객만 따로 보입니다.</p>
 <div id="contractList"></div>
 <button onclick="downloadExcel(customers.filter(c=>c.stage==='계약 완료'),'계약자명단')">계약자 엑셀 받기</button>
-</div>
+</section>
 
-<div id="add" class="card" style="display:none">
-<b>고객 추가</b>
-<input id="customerName" placeholder="이름">
-<input id="phone" placeholder="전화번호">
-<input id="site" placeholder="현장 또는 구분">
-<select id="stage">
-<option>상담 중</option>
-<option>미팅 예약</option>
-<option>미팅 완료</option>
-<option>계약 검토</option>
-<option>계약 완료</option>
+<section id="add" class="card" style="display:none">
+<b id="addTitle">고객 추가</b>
+<label>업종</label>
+<select id="industry" onchange="industryHint()">
+<option>분양</option><option>보험</option><option>자동차</option><option>음식점</option>
+<option>미용실</option><option>학원</option><option>인테리어</option><option>일반 영업</option>
 </select>
-<div>별점 <span id="stars"></span></div>
-<textarea id="memo" placeholder="상담 내용 요약"></textarea>
-<input id="nextDate" type="date">
+<label>이름</label><input id="customerName" placeholder="이름">
+<label>전화번호</label><input id="phone" inputmode="tel" placeholder="010-0000-0000">
+<label id="siteLabel">현장</label><input id="site" placeholder="예: 송도 A현장">
+<label>단계</label>
+<select id="stage">
+<option>상담 중</option><option>미팅 예약</option><option>미팅 완료</option>
+<option>계약 검토</option><option>계약 완료</option>
+</select>
+<label>별점 (없어도 저장됩니다)</label>
+<div><span id="stars" class="star"></span></div>
+<label>상담 내용 요약</label><textarea id="memo" rows="4" placeholder="상담 내용을 적어주세요"></textarea>
+<label>다음 연락일</label><input id="nextDate" type="date">
+<p class="small">별 4개 이상인데 다음 연락일이 비어 있으면 내일로 자동 저장됩니다.</p>
 <button onclick="save()">저장</button>
-</div>
+<button class="sub" onclick="resetForm();show('today')">취소</button>
+</section>
 
-<div id="import" class="card" style="display:none">
+<section id="import" class="card" style="display:none">
 <b>디비 가져오기</b>
-<p>엑셀에서 복사한 내용을 붙여넣으세요.</p>
-<p>한 줄에 한 명씩 적으세요.</p>
-<p>이름, 전화번호, 현장 순서입니다.</p>
-<textarea id="bulk" placeholder="김민수, 010-0000-0000, 송도 A현장"></textarea>
+<p>엑셀에서 복사한 내용을 그대로 붙여넣으세요.</p>
+<p class="small">한 줄에 한 명씩, 이름·전화번호·현장 순서입니다. 탭과 쉼표 모두 됩니다.</p>
+<textarea id="bulk" rows="7" placeholder="김민수&#9;010-0000-0000&#9;송도 A현장"></textarea>
 <button onclick="importBulk()">가져오기</button>
-<p>사진 디비는 아직 준비 중입니다.</p>
-</div>
+<p id="importMsg" class="small"></p>
+<hr>
+<b>사진 디비</b>
+<p class="small">명단 사진을 올리면 글자를 읽어 위 칸에 넣어드립니다. 가져오기 전에 꼭 확인하세요.</p>
+<input type="file" id="photo" accept="image/*">
+<button class="sub" onclick="readPhoto()">사진에서 글자 읽기</button>
+<p id="photoMsg" class="small"></p>
+</section>
 
-<div class="card">
+<section class="card">
 <b>피드백 남기기</b>
+<p class="small">피드백이 반영된 사용자는 한 달 무료로 안내드립니다. 안내받으실 연락처를 남겨주세요. (선택)</p>
+<input id="feedbackContact" placeholder="연락처 (선택)">
 <textarea id="feedbackText" placeholder="불편한 점이나 원하는 기능을 적어주세요"></textarea>
 <button onclick="sendFeedback()">피드백 보내기</button>
-<p id="feedbackMsg"></p>
+<p id="feedbackMsg" class="small"></p>
+</section>
 </div>
 
 <script>
-let rating=0;
-let customers=JSON.parse(localStorage.getItem('customers')||'[]');
-if(!customers.length){
-customers=[{name:'김민수',phone:'010-0000-0000',site:'송도 A현장',stage:'미팅 예약',rating:5,memo:'토요일 오후 미팅 예정',nextDate:'',noshow:0}];
+let rating=0, editing=-1;
+let customers=[];
+try{customers=JSON.parse(localStorage.getItem('customers')||'[]')}catch(e){customers=[]}
+if(!localStorage.getItem('ck_started')){
+  localStorage.setItem('ck_started','1');
+  if(!customers.length)customers=[{name:'김민수 (예시)',phone:'010-0000-0000',site:'송도 A현장',stage:'미팅 예약',rating:5,memo:'토요일 오후 미팅 예정',nextDate:'',noshow:0,industry:'분양',guideDate:''}];
 }
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const tomorrowStr=()=>{const d=new Date(Date.now()+86400000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
 function show(id){
-['today','all','contract','add','import'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
-draw();
+  ['today','all','contract','add','import'].forEach(x=>$(x).style.display=x===id?'block':'none');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+  draw();
+}
+function industryHint(){
+  const hints={'분양':['현장','예: 송도 A현장'],'보험':['상담 구분','예: 보장 상담'],'자동차':['차종·구분','예: SUV 시승'],
+  '음식점':['구분','예: 단골 예약'],'미용실':['구분','예: 단골 예약'],'학원':['과정·구분','예: 수학 상담'],
+  '인테리어':['현장','예: 아파트 리모델링'],'일반 영업':['구분','예: 거래처']};
+  const h=hints[$('industry').value]||hints['일반 영업'];
+  $('siteLabel').textContent=h[0];$('site').placeholder=h[1];
 }
 function drawStars(){
-stars.innerHTML='';
-for(let i=1;i<=5;i++){
-const s=document.createElement('span');
-s.className='star';
-s.textContent=i<=rating?'★':'☆';
-s.onclick=()=>{rating=i;drawStars();};
-stars.appendChild(s);
+  $('stars').innerHTML=[1,2,3,4,5].map(i=>`<span onclick="setRating(${i})">${i<=rating?'★':'☆'}</span>`).join('');
 }
+function setRating(i){rating=(rating===i?0:i);drawStars()}
+function reason(c){
+  if(c.stage==='미팅 예약')return '미팅 예약 고객입니다.';
+  if(c.nextDate&&c.nextDate<=todayStr())return '다음 연락일이 됐습니다.';
+  if((c.rating||0)>=4)return '별이 많은 주요 고객입니다.';
+  return '상담 중인 고객입니다.';
 }
-function card(c,i){
-return `<div class="card">
-<b>${c.name}</b> ${'★'.repeat(c.rating||0)}${'☆'.repeat(5-(c.rating||0))}<br>
-${c.phone||''}<br>
-${c.site||''}<br>
-${c.stage||''}<br>
-${c.memo||''}<br>
-${c.nextDate?'다음 연락: '+c.nextDate+'<br>':''}
-${c.noshow?'노쇼: '+c.noshow+'회<br>':''}
-<button onclick="copyText('${c.name}님, 안녕하세요. 약속 확인차 연락드립니다.')">문자 복사</button>
-<button onclick="noshow(${i})">노쇼 +1</button>
-<button onclick="removeCustomer(${i})">삭제</button>
-</div>`;
+function card(c,i,contractMode){
+  const stars='★'.repeat(c.rating||0)+'☆'.repeat(5-(c.rating||0));
+  return `<div class="card">
+  <span class="name">${esc(c.name)}</span> <span class="star" style="font-size:20px">${stars}</span><br>
+  ${c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br>`:''}
+  ${c.site?esc(c.site)+'<br>':''}
+  <span class="badge">${esc(c.stage||'상담 중')}</span><br>
+  ${contractMode?'':esc(reason(c))+'<br>'}
+  ${c.memo?esc(c.memo)+'<br>':''}
+  ${c.nextDate?'다음 연락: '+esc(c.nextDate)+'<br>':''}
+  ${c.noshow?'노쇼: '+c.noshow+'회<br>':''}
+  ${contractMode?`<label>계약 후 안내 일정</label><input type="date" value="${esc(c.guideDate||'')}" onchange="setGuide(${i},this.value)">
+  ${c.guideDate?`<button class="sub" onclick="doneGuide(${i})">안내 완료</button>`:''}`:''}
+  <div>
+  <button onclick="copyText(${i})">문자 복사</button>
+  <button class="sub" onclick="doneContact(${i})">연락 완료</button>
+  <button class="sub" onclick="noshow(${i})">노쇼 +1</button>
+  <button class="sub" onclick="editCustomer(${i})">수정</button>
+  <button class="danger" onclick="removeCustomer(${i})">삭제</button>
+  </div></div>`;
 }
 function draw(){
-const order={'미팅 예약':0,'상담 중':1,'미팅 완료':2,'계약 검토':3,'계약 완료':4};
-const sorted=[...customers].sort((a,b)=>((order[a.stage]??9)-(order[b.stage]??9))||((b.rating||0)-(a.rating||0)));
-todayList.innerHTML=sorted.slice(0,10).map(c=>card(c,customers.indexOf(c))).join('')||'고객이 없습니다.';
-const q=(document.getElementById('search')?.value||'').trim();
-allList.innerHTML=customers.filter(c=>!q||c.name.includes(q)).map(c=>card(c,customers.indexOf(c))).join('')||'고객이 없습니다.';
-contractList.innerHTML=customers.filter(c=>c.stage==='계약 완료').map(c=>card(c,customers.indexOf(c))).join('')||'계약자가 없습니다.';
-localStorage.setItem('customers',JSON.stringify(customers));
+  const order={'미팅 예약':0,'상담 중':1,'미팅 완료':2,'계약 검토':3,'계약 완료':4};
+  const sorted=customers.map((c,i)=>[c,i]).filter(([c])=>c.stage!=='계약 완료')
+    .sort((a,b)=>((order[a[0].stage]??9)-(order[b[0].stage]??9))||((b[0].rating||0)-(a[0].rating||0)));
+  $('todayList').innerHTML=sorted.slice(0,10).map(([c,i])=>card(c,i,false)).join('')||'고객이 없습니다. 고객 추가에서 첫 고객을 넣어보세요.';
+  const q=($('search').value||'').trim();
+  $('allList').innerHTML=customers.map((c,i)=>[c,i])
+    .filter(([c])=>!q||[c.name,c.phone,c.site].some(v=>String(v||'').includes(q)))
+    .map(([c,i])=>card(c,i,false)).join('')||'고객이 없습니다.';
+  $('contractList').innerHTML=customers.map((c,i)=>[c,i]).filter(([c])=>c.stage==='계약 완료')
+    .map(([c,i])=>card(c,i,true)).join('')||'계약자가 없습니다.';
+  const sites=[...new Set(customers.map(c=>c.site).filter(Boolean))];
+  const cur=$('siteFilter').value;
+  $('siteFilter').innerHTML=sites.map(s=>`<option>${esc(s)}</option>`).join('')||'<option value="">현장 없음</option>';
+  if(sites.includes(cur))$('siteFilter').value=cur;
+  localStorage.setItem('customers',JSON.stringify(customers));
+}
+function resetForm(){
+  editing=-1;rating=0;
+  ['customerName','phone','site','memo','nextDate'].forEach(id=>$(id).value='');
+  $('stage').value='상담 중';$('addTitle').textContent='고객 추가';drawStars();
 }
 function save(){
-const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
-customers.push({
-name:document.getElementById("customerName").value||'이름 없음',
-phone:phone.value,
-site:site.value,
-stage:stage.value,
-rating:rating,
-memo:memo.value,
-nextDate:nextDate.value||(rating>=4?tomorrow:''),
-noshow:0
-});
-document.getElementById('customerName').value='';phone.value='';site.value='';memo.value='';nextDate.value='';rating=0;
-drawStars();draw();show('today');
+  const name=$('customerName').value.trim();
+  if(!name){alert('이름을 적어주세요.');$('customerName').focus();return}
+  const data={name,phone:$('phone').value.trim(),site:$('site').value.trim(),stage:$('stage').value,
+    rating,memo:$('memo').value.trim(),industry:$('industry').value,
+    nextDate:$('nextDate').value||(rating>=4?tomorrowStr():'')};
+  if(editing>=0){customers[editing]={...customers[editing],...data}}
+  else{customers.push({...data,noshow:0,guideDate:''})}
+  resetForm();show('today');
+}
+function editCustomer(i){
+  const c=customers[i];editing=i;rating=c.rating||0;
+  $('industry').value=c.industry||'분양';industryHint();
+  $('customerName').value=c.name||'';$('phone').value=c.phone||'';$('site').value=c.site||'';
+  $('stage').value=c.stage||'상담 중';$('memo').value=c.memo||'';$('nextDate').value=c.nextDate||'';
+  $('addTitle').textContent='고객 수정';drawStars();show('add');
 }
 function importBulk(){
-bulk.value.split('\n').forEach(line=>{
-const p=line.split(',').map(x=>x.trim());
-if(p[0])customers.push({name:p[0],phone:p[1]||'',site:p[2]||'',stage:'상담 중',rating:0,memo:'',nextDate:'',noshow:0});
-});
-bulk.value='';draw();show('all');
+  let added=0;
+  $('bulk').value.split('\n').forEach(line=>{
+    const p=line.split(/\t|,|;/).map(x=>x.trim());
+    if(!p[0]||p[0]==='이름')return;
+    customers.push({name:p[0],phone:p[1]||'',site:p[2]||'',stage:'상담 중',rating:0,memo:p[3]||'',nextDate:'',noshow:0,industry:'분양',guideDate:''});
+    added++;
+  });
+  $('bulk').value='';
+  $('importMsg').textContent=added?added+'명을 가져왔습니다.':'가져올 내용이 없습니다.';
+  draw();if(added)show('all');
 }
-function copyText(t){navigator.clipboard.writeText(t);alert('복사했습니다.');}
-function noshow(i){customers[i].noshow=(customers[i].noshow||0)+1;draw();}
-function removeCustomer(i){customers.splice(i,1);draw();}
+async function readPhoto(){
+  const f=$('photo').files[0];
+  if(!f){$('photoMsg').textContent='사진을 먼저 골라주세요.';return}
+  $('photoMsg').textContent='사진에서 글자를 읽고 있습니다. 잠시만 기다려주세요.';
+  try{
+    if(!window.Tesseract){
+      await new Promise((res,rej)=>{const s=document.createElement('script');
+        s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+    }
+    const {data}=await Tesseract.recognize(f,'kor+eng');
+    const lines=data.text.split('\n').map(x=>x.trim()).filter(Boolean);
+    const rows=lines.map(line=>{
+      const phone=(line.match(/01[0-9][-\s]?\d{3,4}[-\s]?\d{4}/)||[''])[0];
+      const name=line.replace(phone,'').replace(/[^가-힣a-zA-Z ]/g,' ').trim().split(/\s+/)[0]||'';
+      return name?[name,phone,''].join('\t'):'';
+    }).filter(Boolean);
+    $('bulk').value=rows.join('\n');
+    $('photoMsg').textContent=rows.length?rows.length+'줄을 읽었습니다. 위 칸에서 확인한 뒤 가져오기를 눌러주세요.':'읽어낸 이름이 없습니다. 더 선명한 사진으로 다시 해보세요.';
+  }catch(e){$('photoMsg').textContent='사진 읽기에 실패했습니다. 엑셀 복사로 넣어주세요.'}
+}
+async function copyText(i){
+  const c=customers[i];
+  const t=`${c.name.replace(' (예시)','')}님, 안녕하세요. 약속 확인차 연락드립니다.`;
+  try{await navigator.clipboard.writeText(t);alert('복사했습니다.')}
+  catch(e){prompt('아래 문자를 복사하세요.',t)}
+}
+function doneContact(i){customers[i].nextDate='';draw();alert('연락 완료로 표시했습니다.')}
+function noshow(i){customers[i].noshow=(customers[i].noshow||0)+1;draw()}
+function setGuide(i,v){customers[i].guideDate=v;draw()}
+function doneGuide(i){customers[i].guideDate='';draw();alert('안내 완료로 표시했습니다.')}
+function removeCustomer(i){
+  if(!confirm(customers[i].name+' 고객을 삭제할까요?'))return;
+  customers.splice(i,1);draw();
+}
 function downloadExcel(list,filename){
-const rows=[['이름','전화번호','현장','단계','별점','상담요약','다음연락'],...list.map(c=>[c.name,c.phone,c.site,c.stage,c.rating,c.memo,c.nextDate])];
-const csv=rows.map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');
-const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-const a=document.createElement('a');
-a.href=URL.createObjectURL(blob);
-a.download=filename+'.csv';
-a.click();
+  if(!list.length){alert('내려받을 고객이 없습니다.');return}
+  const rows=[['이름','전화번호','현장','단계','별점','상담요약','다음연락','노쇼'],
+    ...list.map(c=>[c.name,c.phone,c.site,c.stage,c.rating,c.memo,c.nextDate,c.noshow||0])];
+  const csv=rows.map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=filename+'.csv';a.click();URL.revokeObjectURL(a.href);
 }
-drawStars();draw();
+industryHint();drawStars();show('today');
 </script>
 
 <script type="module">
@@ -175,11 +269,15 @@ const firebaseConfig={apiKey:"AIzaSyDgrIi9q7xEc8wgLVCi3iYKd5_r0Lm2mrM",authDomai
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 window.sendFeedback=async()=>{
-const text=document.getElementById('feedbackText').value.trim();
-if(!text){document.getElementById('feedbackMsg').textContent='내용을 적어주세요.';return;}
-await addDoc(collection(db,'feedback'),{text:text,createdAt:serverTimestamp()});
-document.getElementById('feedbackText').value='';
-document.getElementById('feedbackMsg').textContent='보냈습니다. 감사합니다.';
+  const text=document.getElementById('feedbackText').value.trim();
+  const contact=document.getElementById('feedbackContact').value.trim();
+  const msg=document.getElementById('feedbackMsg');
+  if(!text){msg.textContent='내용을 적어주세요.';return}
+  try{
+    await addDoc(collection(db,'feedback'),{text,contact,createdAt:serverTimestamp()});
+    document.getElementById('feedbackText').value='';
+    msg.textContent='보냈습니다. 감사합니다.';
+  }catch(e){msg.textContent='보내기에 실패했습니다. 잠시 뒤 다시 해주세요.'}
 };
 </script>
 </body>
