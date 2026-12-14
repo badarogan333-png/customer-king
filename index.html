@@ -50,7 +50,7 @@ input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border:1px s
 
 <div id="add" class="card" style="display:none">
 <b>고객 추가</b>
-<input id="name" placeholder="이름">
+<input id="customerName" placeholder="이름">
 <input id="phone" placeholder="전화번호">
 <input id="site" placeholder="현장 또는 구분">
 <select id="stage">
@@ -129,7 +129,7 @@ localStorage.setItem('customers',JSON.stringify(customers));
 function save(){
 const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
 customers.push({
-name:name.value||'이름 없음',
+name:document.getElementById("customerName").value||'이름 없음',
 phone:phone.value,
 site:site.value,
 stage:stage.value,
@@ -138,7 +138,7 @@ memo:memo.value,
 nextDate:nextDate.value||(rating>=4?tomorrow:''),
 noshow:0
 });
-name.value='';phone.value='';site.value='';memo.value='';nextDate.value='';rating=0;
+document.getElementById('customerName').value='';phone.value='';site.value='';memo.value='';nextDate.value='';rating=0;
 drawStars();draw();show('today');
 }
 function importBulk(){
