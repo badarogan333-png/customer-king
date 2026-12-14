@@ -56,5 +56,27 @@ function save(){
 }
 drawStars();draw();
 </script>
+
+<div class="card">
+<b>피드백 남기기</b>
+<textarea id="feedbackText" placeholder="불편한 점이나 원하는 기능을 적어주세요"></textarea>
+<button onclick="sendFeedback()">피드백 보내기</button>
+<p id="feedbackMsg"></p>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyDgrIi9q7xEc8wgLVCi3iYKd5_r0Lm2mrM",authDomain:"customer-king.firebaseapp.com",projectId:"customer-king",storageBucket:"customer-king.firebasestorage.app",messagingSenderId:"447234955378",appId:"1:447234955378:web:ad029ce74d62e328618aeb"};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+window.sendFeedback=async()=>{
+  const text=document.getElementById('feedbackText').value.trim();
+  if(!text){document.getElementById('feedbackMsg').textContent='내용을 적어주세요.';return;}
+  await addDoc(collection(db,'feedback'),{text:text,createdAt:serverTimestamp()});
+  document.getElementById('feedbackText').value='';
+  document.getElementById('feedbackMsg').textContent='보냈습니다. 감사합니다.';
+};
+</script>
 </body>
 </html>
+<!-- feedback -->
