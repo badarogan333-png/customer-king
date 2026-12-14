@@ -16,9 +16,19 @@ label{font-weight:700;font-size:15px}.nav{display:flex;gap:6px;flex-wrap:wrap}.s
 .star{font-size:28px;cursor:pointer;color:var(--gold);letter-spacing:2px}.name{font-size:20px;font-weight:800}
 .badge{display:inline-block;background:var(--btn2);border-radius:999px;padding:2px 10px;font-size:13px;margin:2px 0}
 a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.badline{background:#fde8e5;color:#8c2f24;border:1px solid #e5a49c;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}.okline{background:#eef6ef;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0}
+#lockScreen{position:fixed;inset:0;background:var(--bg);z-index:99;display:none;align-items:center;justify-content:center;padding:20px}#lockScreen .card{max-width:360px;width:100%}
 </style>
 </head>
-<body><div class="wrap">
+<body>
+<div id="lockScreen"><div class="card">
+<b>고객관리 끝판왕</b>
+<p>4자리 PIN을 입력하세요.</p>
+<input id="pinInput" inputmode="numeric" maxlength="4" placeholder="PIN 4자리">
+<button onclick="unlock()">열기</button>
+<p id="pinMsg" class="small"></p>
+</div></div>
+<div class="wrap" id="appWrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
 <div class="big">고객관리 끝판왕</div>
 <button class="sub" onclick="toggleFeedback()">피드백 보내기</button>
@@ -28,11 +38,17 @@ a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{
 <a href="manual.pdf" target="_blank" rel="noopener"><button class="sub" type="button">매뉴얼 미리보기</button></a>
 <a href="manual.pdf" download="고객관리 끝판왕.pdf"><button class="sub" type="button">매뉴얼 다운로드</button></a>
 </div>
+<div class="row" style="margin:10px 0">
+<button class="sub" type="button" onclick="exportBackup()">백업 파일 받기</button>
+<button class="sub" type="button" onclick="document.getElementById('backupFile').click()">백업 불러오기</button>
+<button class="sub" type="button" id="pinToggle" onclick="togglePin()">PIN 잠금 켜기</button>
+<input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+</div>
+<p id="backupMsg" class="small"></p>
 <div class="warn">
-고객 정보는 이 브라우저에만 저장됩니다.<br>
-브라우저를 바꾸면 이전 정보가 보이지 않습니다.<br>
-중요한 명단은 엑셀로 내려받아 보관하세요.<br>
-2026년 12월 31일까지 무료입니다.
+현재 무료 베타 운영 중 (중요 명단은 엑셀·백업 파일로 별도 보관 권장)<br>
+📌 내 컴퓨터든 내 폰이든 한 곳에서만 사용해 주세요.<br>
+고객 명단은 지금 쓰는 기기에만 저장되어 다른 기기와 연동되지 않습니다. (중요한 명단은 엑셀·백업 파일로 자주 보관해 두세요!)
 </div>
 
 <div class="nav" id="nav">
@@ -94,7 +110,8 @@ a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{
 <b>디비 가져오기</b>
 <p>엑셀에서 복사한 내용을 그대로 붙여넣으세요.</p>
 <p class="small">한 줄에 한 명씩, 이름·전화번호·현장 순서입니다. 탭과 쉼표 모두 됩니다.</p>
-<textarea id="bulk" rows="7" placeholder="김민수&#9;010-0000-0000&#9;송도 A현장"></textarea>
+<textarea id="bulk" rows="7" oninput="validateBulk()" placeholder="김민수&#9;010-0000-0000&#9;송도 A현장"></textarea>
+<div id="bulkReview"></div>
 <button onclick="importBulk()">가져오기</button>
 <p id="importMsg" class="small"></p>
 <hr>
@@ -134,9 +151,9 @@ function show(id){
   draw();
 }
 function industryHint(){
-  const hints={'분양':['현장','예: 송도 A현장'],'보험':['상담 구분','예: 보장 상담'],'자동차':['차종·구분','예: SUV 시승'],
-  '음식점':['구분','예: 단골 예약'],'미용실':['구분','예: 단골 예약'],'학원':['과정·구분','예: 수학 상담'],
-  '인테리어':['현장','예: 아파트 리모델링'],'일반 영업':['구분','예: 거래처']};
+  const hints={'분양':['현장','예: 송도 A현장'],'보험':['상품·관심분야','예: 종합보험·법인영업'],'자동차':['관심 차종','예: 그랜저 하이브리드'],
+  '음식점':['방문·시공·수강 내용','예: 32평 전체 리모델링'],'미용실':['방문·시공·수강 내용','예: 32평 전체 리모델링'],'학원':['방문·시공·수강 내용','예: 32평 전체 리모델링'],
+  '인테리어':['방문·시공·수강 내용','예: 32평 전체 리모델링'],'일반 영업':['상품·관심분야','예: 종합보험·법인영업']};
   const h=hints[$('industry').value]||hints['일반 영업'];
   $('siteLabel').textContent=h[0];$('site').placeholder=h[1];
 }
@@ -235,11 +252,16 @@ async function readPhoto(){
     const {data}=await Tesseract.recognize(f,'kor+eng');
     const lines=data.text.split('\n').map(x=>x.trim()).filter(Boolean);
     const rows=lines.map(line=>{
-      const phone=(line.match(/01[0-9][-\s]?\d{3,4}[-\s]?\d{4}/)||[''])[0];
-      const name=line.replace(phone,'').replace(/[^가-힣a-zA-Z ]/g,' ').trim().split(/\s+/)[0]||'';
-      return name?[name,phone,''].join('\t'):'';
+      const rawPhone=(line.match(/01[0-9][-\s]?\d{3,4}[-\s]?\d{4}/)||[''])[0];
+      const digits=rawPhone.replace(/\D/g,'');
+      const phone=digits.length===11?digits.slice(0,3)+'-'+digits.slice(3,7)+'-'+digits.slice(7):rawPhone;
+      const rest=line.replace(rawPhone,'').replace(/[^가-힣a-zA-Z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);
+      const name=rest[0]||'';
+      const site=rest.slice(1).join(' ');
+      return (name||phone)?[name,phone,site].join('\t'):'';
     }).filter(Boolean);
     $('bulk').value=rows.join('\n');
+    validateBulk();
     $('photoMsg').textContent=rows.length?rows.length+'줄을 읽었습니다. 위 칸에서 확인한 뒤 가져오기를 눌러주세요.':'읽어낸 이름이 없습니다. 더 선명한 사진으로 다시 해보세요.';
   }catch(e){$('photoMsg').textContent='사진 읽기에 실패했습니다. 엑셀 복사로 넣어주세요.'}
 }
@@ -270,8 +292,72 @@ function downloadExcel(list,filename){
   a.href=URL.createObjectURL(new Blob(['\ufeff'+xml],{type:'application/vnd.ms-excel;charset=utf-8'}));
   a.download=filename+'.xls';a.click();URL.revokeObjectURL(a.href);
 }
+
+function validateBulk(){
+  const box=$('bulkReview'); if(!box)return;
+  const lines=$('bulk').value.split('\n').filter(x=>x.trim());
+  if(!lines.length){box.innerHTML='';return}
+  box.innerHTML='<p class="small">가져오기 전 검수입니다. 빨간 줄은 수정이 필요합니다.</p>'+lines.map((line,idx)=>{
+    const p=line.split(/\t|,|;/).map(x=>x.trim());
+    const problems=[];
+    if(!p[0]||p[0]==='이름')problems.push('이름 누락');
+    if(!/^010-\d{4}-\d{4}$/.test(p[1]||''))problems.push('전화번호 형식 확인');
+    if(p.length<3||!p[2])problems.push('구분자·현장 누락');
+    const cls=problems.length?'badline':'okline';
+    const note=problems.length?' ⚠ '+problems.join(', '):' ✓';
+    return `<div class="${cls}">${idx+1}. ${esc(line)}${note}</div>`;
+  }).join('');
+}
+function exportBackup(){
+  const data={app:'customer-king',version:1,exportedAt:new Date().toISOString(),customers};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));
+  a.download='고객관리끝판왕_백업_'+todayStr()+'.json';a.click();URL.revokeObjectURL(a.href);
+  $('backupMsg').textContent='백업 파일을 내려받았습니다.';
+}
+async function importBackup(input){
+  const f=input.files[0]; if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    const list=Array.isArray(data)?data:data.customers;
+    if(!Array.isArray(list))throw new Error('bad');
+    if(!confirm(list.length+'명을 불러올까요? 지금 명단은 백업 내용으로 바뀝니다.'))return;
+    customers=list; draw(); show('all');
+    $('backupMsg').textContent=list.length+'명을 복원했습니다.';
+  }catch(e){$('backupMsg').textContent='백업 파일을 읽지 못했습니다. .json 파일인지 확인하세요.'}
+  input.value='';
+}
+function pinOn(){return localStorage.getItem('ck_pin_on')==='1'&&/^\d{4}$/.test(localStorage.getItem('ck_pin')||'')}
+function refreshPin(){
+  $('pinToggle').textContent=pinOn()?'PIN 잠금 끄기':'PIN 잠금 켜기';
+  $('lockScreen').style.display=pinOn()?'flex':'none';
+  $('appWrap').style.visibility=pinOn()?'hidden':'visible';
+}
+function unlock(){
+  if($('pinInput').value===localStorage.getItem('ck_pin')){
+    $('lockScreen').style.display='none';$('appWrap').style.visibility='visible';$('pinInput').value='';$('pinMsg').textContent='';
+  }else{$('pinMsg').textContent='PIN이 맞지 않습니다.'}
+}
+function togglePin(){
+  if(pinOn()){
+    const cur=prompt('PIN 잠금을 끄려면 현재 PIN 4자리를 입력하세요.');
+    if(cur!==localStorage.getItem('ck_pin')){alert('PIN이 맞지 않습니다.');return}
+    localStorage.removeItem('ck_pin');localStorage.setItem('ck_pin_on','0');
+  }else{
+    const pin=prompt('사용할 숫자 PIN 4자리를 입력하세요.');
+    if(!/^\d{4}$/.test(pin||'')){alert('숫자 4자리로 입력하세요.');return}
+    const again=prompt('PIN을 한 번 더 입력하세요.');
+    if(pin!==again){alert('두 PIN이 다릅니다.');return}
+    localStorage.setItem('ck_pin',pin);localStorage.setItem('ck_pin_on','1');
+    alert('PIN 잠금을 켰습니다. 다음에 열 때 PIN을 묻습니다.');
+    localStorage.setItem('ck_pin_on','1');
+    $('pinToggle').textContent='PIN 잠금 끄기';
+    return;
+  }
+  refreshPin();
+}
 function toggleFeedback(){const e=document.getElementById('feedbackCard');e.style.display=e.style.display==='none'?'block':'none';if(e.style.display==='block')e.scrollIntoView({behavior:'smooth'})}
-industryHint();drawStars();show('today');
+industryHint();drawStars();show('today');refreshPin();validateBulk();
 </script>
 
 <script type="module">
