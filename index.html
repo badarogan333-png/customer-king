@@ -19,7 +19,10 @@ a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{
 </style>
 </head>
 <body><div class="wrap">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
 <div class="big">고객관리 끝판왕</div>
+<button class="sub" onclick="toggleFeedback()">피드백 보내기</button>
+</div>
 <p>오늘 전화할 사람을 고르는 도구입니다.</p>
 <div class="warn">
 고객 정보는 이 브라우저에만 저장됩니다.<br>
@@ -98,7 +101,7 @@ a{color:#2f6b4f;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{
 <p id="photoMsg" class="small"></p>
 </section>
 
-<section class="card">
+<section id="feedbackCard" class="card" style="display:none">
 <b>피드백 남기기</b>
 <p class="small">피드백이 반영된 사용자는 한 달 무료로 안내드립니다. 안내받으실 연락처를 남겨주세요. (선택)</p>
 <input id="feedbackContact" placeholder="연락처 (선택)">
@@ -263,6 +266,7 @@ function downloadExcel(list,filename){
   a.href=URL.createObjectURL(new Blob(['\ufeff'+xml],{type:'application/vnd.ms-excel;charset=utf-8'}));
   a.download=filename+'.xls';a.click();URL.revokeObjectURL(a.href);
 }
+function toggleFeedback(){const e=document.getElementById('feedbackCard');e.style.display=e.style.display==='none'?'block':'none';if(e.style.display==='block')e.scrollIntoView({behavior:'smooth'})}
 industryHint();drawStars();show('today');
 </script>
 
