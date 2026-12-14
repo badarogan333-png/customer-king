@@ -254,10 +254,14 @@ function downloadExcel(list,filename){
   if(!list.length){alert('내려받을 고객이 없습니다.');return}
   const rows=[['이름','전화번호','현장','단계','별점','상담요약','다음연락','노쇼'],
     ...list.map(c=>[c.name,c.phone,c.site,c.stage,c.rating,c.memo,c.nextDate,c.noshow||0])];
-  const csv=rows.map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');
+  const cell=v=>`<Cell><Data ss:Type="String">${esc(v??'')}</Data></Cell>`;
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="고객명단"><Table>${rows.map(r=>'<Row>'+r.map(cell).join('')+'</Row>').join('')}</Table></Worksheet></Workbook>`;
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
-  a.download=filename+'.csv';a.click();URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+xml],{type:'application/vnd.ms-excel;charset=utf-8'}));
+  a.download=filename+'.xls';a.click();URL.revokeObjectURL(a.href);
 }
 industryHint();drawStars();show('today');
 </script>
