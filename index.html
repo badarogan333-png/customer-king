@@ -366,6 +366,11 @@ import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.g
 const firebaseConfig={apiKey:"AIzaSyDgrIi9q7xEc8wgLVCi3iYKd5_r0Lm2mrM",authDomain:"customer-king.firebaseapp.com",projectId:"customer-king",storageBucket:"customer-king.firebasestorage.app",messagingSenderId:"447234955378",appId:"1:447234955378:web:ad029ce74d62e328618aeb"};
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
+if(!localStorage.getItem('ck_counted')){
+  addDoc(collection(db,'visits'),{createdAt:serverTimestamp()})
+    .then(()=>localStorage.setItem('ck_counted','1'))
+    .catch(()=>{});
+}
 window.sendFeedback=async()=>{
   const text=document.getElementById('feedbackText').value.trim();
   const contact=document.getElementById('feedbackContact').value.trim();
